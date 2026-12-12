@@ -1,0 +1,122 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d32">
+<meta name="description" content="الجوكر - نظام الإدارة والحسابات والمخزون">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=joker-sar-1">
+<title>الجوكر | الإدارة والحسابات</title>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">جو</div>
+    <div>
+      <b>الجوكر</b>
+      <small>الإدارة والحسابات</small>
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <span id="connection" class="status">● جارٍ التحقق من الاتصال</span>
+    <button class="icon-btn" id="backupTop" type="button" title="نسخة احتياطية">⇧</button>
+  </div>
+</header>
+
+<div class="shell">
+
+<aside class="sidebar">
+
+  <button class="nav active" data-page="dashboard">⌂ <span>لوحة التحكم</span></button>
+
+  <button class="nav" data-page="customers">♙ <span>العملاء</span></button>
+  <button class="nav" data-page="suppliers">♧ <span>الموردون</span></button>
+  <button class="nav" data-page="employees">♟ <span>الموظفون</span></button>
+
+  <button class="nav" data-page="sales">▤ <span>فواتير المبيعات</span></button>
+  <button class="nav" data-page="purchases">▧ <span>فواتير المشتريات</span></button>
+  <button class="nav" data-page="salesReturns">↩ <span>مردود المبيعات</span></button>
+  <button class="nav" data-page="purchaseReturns">↪ <span>مردود المشتريات</span></button>
+  <button class="nav" data-page="itemMovements">⇄ <span>حركة الأصناف</span></button>
+
+  <button class="nav" data-page="receipts">＋ <span>سندات القبض</span></button>
+  <button class="nav" data-page="payments">− <span>سندات الصرف</span></button>
+
+  <button class="nav" data-page="inventory">▦ <span>المخزون</span></button>
+  <button class="nav" data-page="orders">☷ <span>الطلبات</span></button>
+  <button class="nav" data-page="expenses">↗ <span>المصروفات</span></button>
+  <button class="nav" data-page="journals">⇄ <span>القيود اليومية</span></button>
+
+  <button class="nav" data-page="accounts">◎ <span>كشف الحساب</span></button>
+  <button class="nav" data-page="cash">▣ <span>الصناديق والبنوك</span></button>
+
+  <button class="nav" data-page="reports">▥ <span>التقارير</span></button>
+  <button class="nav" data-page="settings">⚙ <span>الإعدادات والنسخ</span></button>
+
+</aside>
+
+<main id="main">
+
+  <section class="welcome joker-welcome">
+    <div class="joker-hero-art"><img src="joker-art.png" alt="رسم الجوكر"></div><div class="joker-hero-copy"><p>مرحباً بك</p><h1>الجوكر للمحاسبة والإدارة</h1><span>نظامك المحلي لإدارة الحسابات والمخزون دون إنترنت.</span></div>
+  </section>
+
+  <div id="page"></div>
+
+</main>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="dialog">
+    <div class="dialog-head">
+      <h2 id="modalTitle"></h2>
+      <button class="icon-btn" id="closeModal" type="button">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+
+<script src="app.js?v=joker-sar-1"></script>
+
+<script>
+(function(){
+  const status = document.getElementById('connection');
+
+  function updateConnection(){
+    if(!status) return;
+
+    if(navigator.onLine){
+      status.textContent = '● متصل بالإنترنت';
+      status.classList.add('online');
+      status.classList.remove('offline');
+    }else{
+      status.textContent = '● دون اتصال';
+      status.classList.add('offline');
+      status.classList.remove('online');
+    }
+  }
+
+  window.addEventListener('online',updateConnection);
+  window.addEventListener('offline',updateConnection);
+  updateConnection();
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js?v=joker-sar-1', {updateViaCache:'none'}).then(reg => reg.update()).catch(error => console.warn('Service worker registration failed:', error));
+  });
+}
+</script>
+</body>
+</html>
