@@ -1007,7 +1007,7 @@ window.openInventoryImport=()=>{
       if(!/\.xlsx$/i.test(file.name)) throw new Error('يرجى اختيار ملف Excel بصيغة .xlsx فقط.');
       if(!window.XLSX)throw new Error('استيراد Excel غير متاح في هذه النسخة دون إضافة مكتبة Excel محلية. استخدم النسخ الاحتياطي JSON.');
       const buffer=await file.arrayBuffer();
-      const workbook=XLSX.read(buffer,{type:'array',cellDates:false});
+      const workbook=await XLSX.read(buffer,{type:'array',cellDates:false});
       const sheet=workbook.Sheets[workbook.SheetNames[0]];
       const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
       if(!rows.length)throw new Error('الملف فارغ أو لا يحتوي على بيانات.');
