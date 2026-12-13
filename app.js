@@ -2623,46 +2623,36 @@ window.removeProduct=async id=>{
 ===================================== */
 
 window.removePerson=async(kind,id)=>{
-
-  const person=(await all(kind)).find(
-    item=>item.id===Number(id)
-  );
-
+  const person=(await all(kind)).find(item=>Number(item.id)===Number(id));
   if(!person)return;
-
-  if(kind==='employees'){
-    const [payments,receipts]=await Promise.all([all('payments'),all('receipts')]);
-    const hasMovement=[...payments,...receipts].some(item=>Number(item.partyId)===Number(id)&&item.partyType==='employees');
-    if(hasMovement){toast('لا يمكن حذف موظف لديه سلف أو حركات مسجلة');return;}
-  }else{
-    const store=kind==='customers'?'sales':'purchases';
-    const invoices=await all(store);
-
-    const used=invoices.some(
-      invoice=>Number(invoice.partyId)===Number(id)
-    );
-
-    if(used){
-      toast('لا يمكن حذف طرف لديه فواتير مسجلة');
-      return;
-    }
-
-    const [receipts,payments]=await Promise.all([all('receipts'),all('payments')]);
-    const expectedType=kind;
-    const hasVoucher=[...receipts,...payments].some(item=>Number(item.partyId)===Number(id)&&(!item.partyType||item.partyType===expectedType));
-
-    if(hasVoucher){
-      toast('لا يمكن حذف طرف لديه سندات مسجلة');
-      return;
-    }
+  const pid=Number(id), name=String(person.name||'').trim().toLowerCase();
+  const [sales,purchases,receipts,payments,salesReturns,purchaseReturns,journals]=await Promise.all([
+    all('sales'),all('purchases'),all('receipts'),all('payments'),
+    all('salesReturns'),all('purchaseReturns'),all('journals')
+  ]);
+  const sameId=r=>Number(r.partyId)===pid || Number(r.customerId)===pid || Number(r.supplierId)===pid || Number(r.employeeId)===pid;
+  const typed=(r)=>!r.partyType || r.partyType===kind || r.partyType===kind.replace(/s$/,'');
+  let linked=false, reason='لوجود فواتير أو سندات أو حركات محاسبية مرتبطة به';
+  if(kind==='customers'){
+    linked=sales.some(r=>sameId(r)) || salesReturns.some(r=>sameId(r)) ||
+      receipts.some(r=>sameId(r)&&typed(r)) || payments.some(r=>sameId(r)&&typed(r));
+  }else if(kind==='suppliers'){
+    linked=purchases.some(r=>sameId(r)) || purchaseReturns.some(r=>sameId(r)) ||
+      receipts.some(r=>sameId(r)&&typed(r)) || payments.some(r=>sameId(r)&&typed(r));
+  }else if(kind==='employees'){
+    linked=receipts.some(r=>sameId(r)&&typed(r)) || payments.some(r=>sameId(r)&&typed(r));
   }
-
-  if(!confirm(`هل تريد حذف ${person.name}؟`))return;
-
-  await del(kind,Number(id));
-
+  // القيود اليدوية قد تحفظ اسم الطرف بدلاً من رقمه؛ امنع الحذف عند وجود تطابق واضح.
+  if(!linked && name){
+    linked=journals.some(r=>[r.debitName,r.creditName,r.partyName].some(v=>String(v||'').trim().toLowerCase()===name));
+  }
+  if(linked){
+    toast(`لا يمكن حذف ${person.name} ${reason}. يمكنك تعديل بياناته بدلًا من حذفه.`);
+    return;
+  }
+  if(!confirm(`هل تريد حذف ${person.name}؟ لا توجد عمليات مرتبطة به.`))return;
+  await del(kind,pid);
   toast('تم الحذف');
-
   await render();
 };/* =====================================
    إضافة حساب مالي: صندوق أو بنك

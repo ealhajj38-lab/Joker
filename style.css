@@ -1015,3 +1015,30 @@ table th{background:#2a2038!important;color:#f2c45d!important}table td{border-co
 .welcome{border:1px solid #4b3763!important;background:linear-gradient(115deg,#241934,#171320)!important}.joker-hero-art img{filter:drop-shadow(0 12px 28px #000b)}
 .badge,.pill{background:#39284f;color:#f2c45d}
 @media print{body{background:#fff!important;color:#111!important}.panel,.topbar,.sidebar{background:#fff!important;color:#111!important}}
+
+/* Joker readability patch: high-contrast light work surfaces across every page */
+:root{--bg:#f3f1f8;--ink:#252033;--muted:#625d70;--line:#ded9e8;--white:#fff;--shadow:0 8px 24px rgba(39,27,65,.08)}
+body{background:#f3f1f8!important;color:#252033!important}
+main{color:#252033}
+.panel,.card,.dialog,.table-wrap{background:#fff!important;color:#252033!important;border:1px solid #ded9e8!important}
+.section-head h2,.dialog-head h2,.card strong{color:#302344!important}
+.card small,.muted,.empty{color:#625d70!important}
+.table-wrap table{background:#fff!important}
+.table-wrap th,table th{background:#eee9f7!important;color:#382951!important;font-weight:800!important;border-bottom:1px solid #d8d0e6!important}
+.table-wrap td,table td{background:#fff!important;color:#292438!important;border-bottom:1px solid #e7e2ee!important;font-weight:600!important}
+.table-wrap tbody tr:nth-child(even) td{background:#f8f6fb!important}
+.table-wrap tbody tr:hover td{background:#eee9f7!important;color:#21172f!important}
+.field label{color:#393149!important;font-weight:800!important}
+.field input,.field select,.field textarea,input,select,textarea{background:#fff!important;color:#252033!important;border:1px solid #c9c2d7!important;caret-color:#6541c8}
+input::placeholder,textarea::placeholder{color:#777184!important;opacity:1!important}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{outline:3px solid #e4d9ff!important;border-color:#7047c5!important}
+.dialog{background:#fff!important;color:#252033!important}
+.dialog-head .icon-btn{background:#eee9f7!important;color:#302344!important}
+.pill{background:#e6f5ef!important;color:#12664d!important;font-weight:800}
+.hint{color:#624b19!important}
+.btn.light{background:#eee9f7!important;color:#39265b!important;border:1px solid #d8cfea!important}
+.btn.danger{color:#fff!important}
+/* Maintain dark Joker identity only in navigation and header; keep work area easy to read. */
+.topbar,.sidebar{color:#f7f3ff!important}
+.nav{color:#e4dced!important}
+@media(prefers-contrast:more){.table-wrap td,.field label{color:#171321!important}.table-wrap th{color:#21142f!important}}
