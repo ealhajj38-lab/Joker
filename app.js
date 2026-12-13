@@ -1080,6 +1080,43 @@ window.openInventoryImport=()=>{
 };
 
 /* =====================================
+   تحديث تكلفة الصنف حسب أحدث فاتورة شراء
+===================================== */
+async function refreshLatestPurchaseCosts(productIds){
+  const ids=[...new Set((productIds||[])
+    .filter(id=>id!==null&&id!==undefined)
+    .map(id=>Number(id))
+    .filter(Number.isFinite))];
+  if(!ids.length)return;
+
+  const [products,purchases]=await Promise.all([all('products'),all('purchases')]);
+  for(const id of ids){
+    const product=products.find(item=>Number(item.id)===id);
+    if(!product)continue;
+
+    if(product.baseCost===undefined||product.baseCost===null||product.baseCost===''){
+      product.baseCost=num(product.cost);
+    }
+
+    const candidates=[];
+    for(const invoice of purchases){
+      for(const line of invoice.lines||[]){
+        if(Number(line.productId)!==id)continue;
+        candidates.push({
+          date:String(invoice.date||''),
+          stamp:String(invoice.updatedAt||invoice.createdAt||''),
+          id:Number(invoice.id)||0,
+          price:num(line.price)
+        });
+      }
+    }
+    candidates.sort((a,b)=>a.date.localeCompare(b.date)||a.stamp.localeCompare(b.stamp)||a.id-b.id);
+    product.cost=candidates.length?candidates[candidates.length-1].price:num(product.baseCost);
+    await put('products',product);
+  }
+}
+
+/* =====================================
    إنشاء وتعديل فواتير البيع والشراء
 ===================================== */
 
@@ -1458,10 +1495,18 @@ window.invoiceForm=async(store,editId=null)=>{
       }
 
       if(isSale){
-        const negativeProducts=[...productMap.values()].filter(product=>product.qty<0);
+        // افحص الأصناف الموجودة في فاتورة البيع الحالية فقط.
+        const soldProductIds=new Set(
+          currentLines
+            .filter(line=>line.productId!==null&&line.productId!==undefined)
+            .map(line=>Number(line.productId))
+        );
+        const negativeProducts=[...soldProductIds]
+          .map(id=>productMap.get(id))
+          .filter(product=>product&&num(product.qty)<0);
         if(negativeProducts.length){
           const details=negativeProducts.map(product=>`${product.name}: ${product.qty}`).join('\n');
-          if(!confirm('تنبيه: الكمية المتوفرة غير كافية لبعض الأصناف، وسيصبح رصيدها بالسالب بعد إتمام البيع.\n\n'+details+'\n\nهل تريد متابعة الحفظ؟')){
+          if(!confirm('تنبيه: الكمية المتوفرة غير كافية للأصناف الموجودة في هذه الفاتورة، وسيصبح رصيدها بالسالب بعد إتمام البيع.\n\n'+details+'\n\nيمكنك متابعة البيع. هل تريد المتابعة؟')){
             throw Error('تم إلغاء حفظ الفاتورة.');
           }
         }
@@ -1518,6 +1563,16 @@ window.invoiceForm=async(store,editId=null)=>{
           createdAt:new Date().toISOString()
         });
       }
+      // تكلفة الصنف في بطاقة المخزون تتبع أحدث فاتورة شراء له فقط.
+      // لا نغيّر أسعار أو تفاصيل فواتير الشراء السابقة.
+      if(!isSale){
+        const touchedIds=[
+          ...(old?.lines||[]).map(line=>line.productId),
+          ...currentLines.map(line=>line.productId)
+        ].filter(id=>id!==null&&id!==undefined);
+        await refreshLatestPurchaseCosts(touchedIds);
+      }
+
       if(submitter?.value==='print') await printDoc(store,savedId);
     }
   );
@@ -2580,6 +2635,10 @@ window.removeInvoice=async(store,id)=>{
   }
 
   await del(store,Number(id));
+
+  if(store==='purchases'){
+    await refreshLatestPurchaseCosts((invoice.lines||[]).map(line=>line.productId));
+  }
 
   toast('تم حذف الفاتورة وتحديث المخزون');
 
