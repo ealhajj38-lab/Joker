@@ -984,12 +984,12 @@ window.productForm=async id=>{
 window.openInventoryImport=()=>{
   modal('استيراد المخزون من Excel', `
     <div class="import-help">
-      <p><b>ترتيب الأعمدة المطلوب:</b> رقم الصنف، اسم الصنف، الكمية، التكلفة، سعر البيع.</p>
+      <p><b>ترتيب الأعمدة المطلوب:</b> رقم الصنف، اسم الصنف، الكمية، التكلفة، سعر البيع. يدعم ملفات XLSX ويعمل دون إنترنت.</p>
       <p>يمكن أن يحتوي الصف الأول على أسماء الأعمدة. عند وجود رقم صنف مسجل مسبقاً سيتم تحديث بياناته وكميته وأسعاره.</p>
     </div>
     <div class="field">
-      <label>اختر ملف Excel</label>
-      <input id="inventoryExcelFile" type="file" accept=".xlsx,.xls,.csv">
+      <label>اختر ملف Excel بصيغة XLSX</label>
+      <input id="inventoryExcelFile" type="file" accept=".xlsx">
     </div>
     <div id="inventoryImportPreview"></div>
     <div class="import-actions">
@@ -1004,6 +1004,7 @@ window.openInventoryImport=()=>{
     prepared=[]; confirmButton.disabled=true; preview.innerHTML='';
     const file=input.files?.[0]; if(!file)return;
     try{
+      if(!/\.xlsx$/i.test(file.name)) throw new Error('يرجى اختيار ملف Excel بصيغة .xlsx فقط.');
       if(!window.XLSX)throw new Error('استيراد Excel غير متاح في هذه النسخة دون إضافة مكتبة Excel محلية. استخدم النسخ الاحتياطي JSON.');
       const buffer=await file.arrayBuffer();
       const workbook=XLSX.read(buffer,{type:'array',cellDates:false});
