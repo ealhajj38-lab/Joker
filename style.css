@@ -1042,3 +1042,24 @@ input::placeholder,textarea::placeholder{color:#777184!important;opacity:1!impor
 .topbar,.sidebar{color:#f7f3ff!important}
 .nav{color:#e4dced!important}
 @media(prefers-contrast:more){.table-wrap td,.field label{color:#171321!important}.table-wrap th{color:#21142f!important}}
+
+/* Joker contrast hotfix v3 — force readable text in every data module */
+:root{--muted:#bcb3cc;--ink:#f7f3ff}
+main,.content,.page{color:#f7f3ff!important}
+main h1,main h2,main h3,.section-head h2,.dialog-head h2,.page-title{color:#f5d47a!important;text-shadow:0 1px 1px #0005}
+main p,main label,.field label,.hint,.muted,.empty,.help-text{color:#e0d8ed!important}
+/* Data tables: clean white rows always use dark ink, including inline descendants */
+main table,main .table-wrap table,.table-wrap table{background:#fff!important;color:#211a2d!important}
+main table tbody tr,main table tbody tr td,.table-wrap tbody tr td{background:#fff!important;color:#211a2d!important;opacity:1!important}
+main table tbody tr:nth-child(even) td,.table-wrap tbody tr:nth-child(even) td{background:#f3f0f8!important;color:#211a2d!important}
+main table td,main table td *,main table td span,main table td div,main table td small,main table td strong,main table td b,.table-wrap td,.table-wrap td *{color:#211a2d!important;opacity:1!important;text-shadow:none!important}
+main table th,main table th *,.table-wrap th,.table-wrap th *{background:#30223f!important;color:#ffdc83!important;opacity:1!important}
+main table td .btn,main table td button,.table-wrap td .btn,.table-wrap td button{color:#fff!important}
+main table td .btn.light,.table-wrap td .btn.light{background:#493568!important;color:#fff!important}
+main table td .btn.danger,.table-wrap td .btn.danger{background:#b83250!important;color:#fff!important}
+/* Customer, supplier, employee and cash-account cards/lists */
+main .list-item,main .person-row,main .account-row,main .customer-row,main .supplier-row,main .cash-account-row{background:#fff!important;color:#211a2d!important;border-color:#d9d2e3!important}
+main .list-item *,main .person-row *,main .account-row *,main .customer-row *,main .supplier-row *,main .cash-account-row *{color:#211a2d!important;opacity:1!important}
+main input,main select,main textarea{background:#fff!important;color:#211a2d!important;border-color:#bdb4cc!important;opacity:1!important}
+main input::placeholder,main textarea::placeholder{color:#696174!important;opacity:1!important}
+main select option{background:#fff!important;color:#211a2d!important}
