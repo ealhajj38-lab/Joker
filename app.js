@@ -2910,7 +2910,7 @@ window.renderCashBalances=async()=>{
       </p>
 
       <button class="btn light" onclick="cashStatement(${account.id})">عرض كشف الحساب</button>
-      <label style="display:inline-flex;align-items:center;gap:7px;margin:8px"><input type="checkbox" onchange="cashStatementShowInvoiceDetails=this.checked" style="width:auto" ${cashStatementShowInvoiceDetails?'checked':''}> تفاصيل الأصناف في الطباعة (الكل)</label><button class="btn" onclick="printCashStatement(${account.id})">طباعة كشف</button>
+      <label style="display:inline-flex;align-items:center;gap:7px;margin:8px"><input type="checkbox" onchange="cashStatementShowInvoiceDetails=this.checked" style="width:auto" ${cashStatementShowInvoiceDetails?'checked':''}> تفاصيل الأصناف في الطباعة (الكل)</label><div class="form-grid" style="margin-top:12px"><div class="field"><label>من تاريخ للطباعة</label><input type="date" lang="en" dir="ltr" id="cashPrintFrom-${account.id}"></div><div class="field"><label>إلى تاريخ للطباعة</label><input type="date" lang="en" dir="ltr" id="cashPrintTo-${account.id}"></div></div><button class="btn" onclick="printCashStatement(${account.id},document.getElementById('cashPrintFrom-${account.id}').value,document.getElementById('cashPrintTo-${account.id}').value)">طباعة الكشف (كامل أو حسب التاريخ)</button>
 
     </div>
 
@@ -3033,11 +3033,13 @@ window.cashStatement=async id=>{
   });
 
   rows.sort((a,b)=>a.date.localeCompare(b.date));
-
+  if(fromDate&&toDate&&fromDate>toDate){toast('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');return;}
+  const allRows=rows;
   let balance=num(account.openingBalance);
-
+  if(fromDate)allRows.filter(row=>row.date<fromDate).forEach(row=>{balance+=row.plus-row.minus;});
+  rows=allRows.filter(row=>(!fromDate||row.date>=fromDate)&&(!toDate||row.date<=toDate));
+  const periodOpening=balance;
   const body=rows.map(row=>{
-
     balance+=row.plus-row.minus;
 
     return`
@@ -3102,7 +3104,7 @@ window.cashStatement=async id=>{
    طباعة كشف حركة الحساب المالي
 ===================================== */
 
-window.printCashStatement=async id=>{
+window.printCashStatement=async (id,fromDate='',toDate='')=>{
 
   const account=(await all('cashAccounts')).find(
     item=>item.id===Number(id)
@@ -3206,11 +3208,13 @@ window.printCashStatement=async id=>{
   });
 
   rows.sort((a,b)=>a.date.localeCompare(b.date));
-
+  if(fromDate&&toDate&&fromDate>toDate){toast('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');return;}
+  const allRows=rows;
   let balance=num(account.openingBalance);
-
+  if(fromDate)allRows.filter(row=>row.date<fromDate).forEach(row=>{balance+=row.plus-row.minus;});
+  rows=allRows.filter(row=>(!fromDate||row.date>=fromDate)&&(!toDate||row.date<=toDate));
+  const periodOpening=balance;
   const body=rows.map(row=>{
-
     balance+=row.plus-row.minus;
 
     return`
@@ -3243,7 +3247,8 @@ window.printCashStatement=async id=>{
     <body>
       ${orgHeader}
       <h2>كشف حركة ${esc(account.name)}</h2>
-      <p>الرصيد الافتتاحي: ${moneyWithCurrency(account.openingBalance,account.currency)}</p>
+      <p>الفترة: ${fromDate?esc(westernDigits(fromDate)):'من بداية الحساب'} إلى ${toDate?esc(westernDigits(toDate)):'حتى اليوم'}</p>
+      <p>رصيد بداية الفترة: ${moneyWithCurrency(periodOpening,account.currency)}</p>
       <table>
         <thead>
           <tr>
