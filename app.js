@@ -789,7 +789,9 @@ async function render(){
         <h2>${moneyWithCurrency(account.balance,account.currency)}</h2>
         <p class="hint">الرصيد الافتتاحي: ${moneyWithCurrency(account.openingBalance,account.currency)} · العملة: ${esc(curName(account.currency))}</p>
         <button class="btn light" onclick="cashStatement(${Number(account.id)})">عرض كشف الحساب</button>
-        <label style="display:inline-flex;align-items:center;gap:7px;margin:8px"><input type="checkbox" onchange="cashStatementShowInvoiceDetails=this.checked" style="width:auto" ${cashStatementShowInvoiceDetails?'checked':''}> تفاصيل الأصناف في الطباعة (الكل)</label><button class="btn" onclick="printCashStatement(${Number(account.id)})">طباعة كشف</button>
+        <label style="display:inline-flex;align-items:center;gap:7px;margin:8px"><input type="checkbox" onchange="cashStatementShowInvoiceDetails=this.checked" style="width:auto" ${cashStatementShowInvoiceDetails?'checked':''}> تفاصيل الأصناف في الطباعة (الكل)</label>
+        <div class="form-grid" style="margin-top:12px"><div class="field"><label>من تاريخ للطباعة</label><input type="date" lang="en" dir="ltr" id="cashPrintFrom-${Number(account.id)}"></div><div class="field"><label>إلى تاريخ للطباعة</label><input type="date" lang="en" dir="ltr" id="cashPrintTo-${Number(account.id)}"></div></div>
+        <button class="btn" onclick="printCashStatement(${Number(account.id)},document.getElementById('cashPrintFrom-${Number(account.id)}').value,document.getElementById('cashPrintTo-${Number(account.id)}').value)">طباعة الكشف (كامل أو حسب التاريخ)</button>
         <button class="btn light" onclick="editCashAccount(${Number(account.id)})">تعديل الاسم</button>
         <button class="btn danger" onclick="deleteCashAccount(${Number(account.id)})">حذف الحساب</button>
       </div>`).join(''):`<div class="empty">لا توجد حسابات مالية حتى الآن</div>`);
@@ -3033,12 +3035,7 @@ window.cashStatement=async id=>{
   });
 
   rows.sort((a,b)=>a.date.localeCompare(b.date));
-  if(fromDate&&toDate&&fromDate>toDate){toast('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');return;}
-  const allRows=rows;
   let balance=num(account.openingBalance);
-  if(fromDate)allRows.filter(row=>row.date<fromDate).forEach(row=>{balance+=row.plus-row.minus;});
-  rows=allRows.filter(row=>(!fromDate||row.date>=fromDate)&&(!toDate||row.date<=toDate));
-  const periodOpening=balance;
   const body=rows.map(row=>{
     balance+=row.plus-row.minus;
 
@@ -3106,18 +3103,21 @@ window.cashStatement=async id=>{
 
 window.printCashStatement=async (id,fromDate='',toDate='')=>{
 
+  const win=window.open('','_blank');
+  if(!win){toast('اسمح بفتح النوافذ المنبثقة للطباعة');return;}
   const account=(await all('cashAccounts')).find(
     item=>item.id===Number(id)
   );
 
-  if(!account)return;
+  if(!account){win.close();return;}
+  if(fromDate&&toDate&&fromDate>toDate){win.close();toast('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');return;}
 
   const [sales,receipts,payments,expenses,transfers,salesReturns,purchaseReturns,purchases]=await Promise.all([
     all('sales'), all('receipts'), all('payments'), all('expenses'),
     all('cashTransfers'), all('salesReturns'), all('purchaseReturns'), all('purchases')
   ]);
 
-  const rows=[];
+  let rows=[];
 
   sales.forEach(invoice=>{
     (invoice.payments||[]).forEach(payment=>{
@@ -3228,13 +3228,6 @@ window.printCashStatement=async (id,fromDate='',toDate='')=>{
       </tr>
     `;
   }).join('');
-
-  const win=window.open('','_blank');
-
-  if(!win){
-    toast('اسمح بفتح النوافذ المنبثقة للطباعة');
-    return;
-  }
 
   const orgHeader=await organizationPrintHeader();
   win.document.write(`
