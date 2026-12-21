@@ -726,10 +726,12 @@ async function render(){
           ${sel('العملة','reportCurrency',currencies)}
         </div>
         <button class="btn" id="runReport">عرض الحركة</button>
+        <label style="display:inline-flex;align-items:center;gap:7px;margin:10px"><input type="checkbox" id="reportInvoiceDetails" style="width:auto"> إظهار تفاصيل الأصناف في الفواتير (الكل)</label>
         <button class="btn light" id="printReport">طباعة A4</button>
       </div>
       <div id="reportResult"></div>`;
     $('#runReport').onclick=()=>generateMovementReport();
+    $('#reportInvoiceDetails').checked=movementShowInvoiceDetails;$('#reportInvoiceDetails').onchange=e=>{movementShowInvoiceDetails=e.target.checked;generateMovementReport();};
     $('#printReport').onclick=()=>printMovementReport();
     await generateMovementReport();
 
@@ -787,7 +789,7 @@ async function render(){
         <h2>${moneyWithCurrency(account.balance,account.currency)}</h2>
         <p class="hint">الرصيد الافتتاحي: ${moneyWithCurrency(account.openingBalance,account.currency)} · العملة: ${esc(curName(account.currency))}</p>
         <button class="btn light" onclick="cashStatement(${Number(account.id)})">عرض كشف الحساب</button>
-        <button class="btn" onclick="printCashStatement(${Number(account.id)})">طباعة كشف</button>
+        <label style="display:inline-flex;align-items:center;gap:7px;margin:8px"><input type="checkbox" onchange="cashStatementShowInvoiceDetails=this.checked" style="width:auto" ${cashStatementShowInvoiceDetails?'checked':''}> تفاصيل الأصناف في الطباعة (الكل)</label><button class="btn" onclick="printCashStatement(${Number(account.id)})">طباعة كشف</button>
         <button class="btn light" onclick="editCashAccount(${Number(account.id)})">تعديل الاسم</button>
         <button class="btn danger" onclick="deleteCashAccount(${Number(account.id)})">حذف الحساب</button>
       </div>`).join(''):`<div class="empty">لا توجد حسابات مالية حتى الآن</div>`);
@@ -2283,6 +2285,9 @@ function ledgerHTML(person,rows,kind='customers'){
 
 
 let movementReportRows=[],movementReportRange={from:'',to:'',currency:'SAR'};
+let movementShowInvoiceDetails=false,cashStatementShowInvoiceDetails=false;
+function invoiceLineDetails(invoice){return (invoice?.lines||[]).map(line=>`${line.name||line.code||'صنف'} × ${westernDigits(line.qty??line.quantity??0)}`).join('، ');}
+function rowInvoiceDetails(row){if(!row||!['sales','purchases'].includes(row.store))return '';const inv=movementReportRows.find(x=>x.store===row.store&&Number(x.id)===Number(row.id));return inv?invoiceLineDetails(inv._invoice):'';}
 function paymentCategory(account){
   if(!account)return 'نقدي';
   if(account.type==='mada'||/مدى/i.test(account.name||''))return 'مدى';
@@ -2298,10 +2303,10 @@ window.generateMovementReport=async()=>{
   const accountById=new Map(accounts.map(a=>[Number(a.id),a]));const rows=[];
   const inRange=date=>date>=from&&date<=to;
   sales.filter(x=>x.currency===currency&&inRange(x.date)).forEach(inv=>{
-    (inv.payments||[]).forEach(pay=>{const account=accountById.get(Number(pay.accountId));rows.push({date:inv.date,category:'بيع '+paymentCategory(account),type:'بيع',label:`فاتورة بيع رقم ${inv.id} - ${inv.partyName||''}`,amount:num(pay.amount),direction:'in',store:'sales',id:inv.id,accountName:pay.accountName||account?.name||''});});
-    const paid=invoicePaid(inv);const due=Math.max(0,num(inv.total)-paid);if(due>0)rows.push({date:inv.date,category:'مبيعات آجلة',type:'بيع آجل',label:`فاتورة بيع رقم ${inv.id} - ${inv.partyName||''}`,amount:due,direction:'debt',store:'sales',id:inv.id,accountName:'آجل'});
+    (inv.payments||[]).forEach(pay=>{const account=accountById.get(Number(pay.accountId));rows.push({date:inv.date,category:'بيع '+paymentCategory(account),type:'بيع',label:`فاتورة بيع رقم ${inv.id}`,_invoice:inv,amount:num(pay.amount),direction:'in',store:'sales',id:inv.id,accountName:pay.accountName||account?.name||''});});
+    const paid=invoicePaid(inv);const due=Math.max(0,num(inv.total)-paid);if(due>0)rows.push({date:inv.date,category:'مبيعات آجلة',type:'بيع آجل',label:`فاتورة بيع رقم ${inv.id}`,_invoice:inv,amount:due,direction:'debt',store:'sales',id:inv.id,accountName:'آجل'});
   });
-  purchases.filter(x=>x.currency===currency&&inRange(x.date)).forEach(inv=>rows.push({date:inv.date,category:'مشتريات',type:'شراء',label:`فاتورة شراء رقم ${inv.id} - ${inv.partyName||''}`,amount:num(inv.total),direction:'purchase',store:'purchases',id:inv.id,accountName:'آجل'}));
+  purchases.filter(x=>x.currency===currency&&inRange(x.date)).forEach(inv=>rows.push({date:inv.date,category:'مشتريات',type:'شراء',label:`فاتورة شراء رقم ${inv.id}`,_invoice:inv,amount:num(inv.total),direction:'purchase',store:'purchases',id:inv.id,accountName:'آجل'}));
   receipts.filter(x=>x.currency===currency&&inRange(x.date)).forEach(x=>rows.push({date:x.date,category:'سندات قبض',type:'قبض',label:`سند قبض رقم ${x.id} - ${x.partyName||''}`,amount:num(x.amount),direction:'in',store:'receipts',id:x.id,accountName:x.accountName||''}));
   payments.filter(x=>x.currency===currency&&inRange(x.date)).forEach(x=>rows.push({date:x.date,category:'سندات صرف',type:'صرف',label:`سند صرف رقم ${x.id} - ${x.partyName||x.title||''}`,amount:num(x.amount),direction:'out',store:'payments',id:x.id,accountName:x.accountName||''}));
   expenses.filter(x=>x.currency===currency&&inRange(x.date)).forEach(x=>rows.push({date:x.date,category:'مصروفات',type:'مصروف',label:`مصروف رقم ${x.id} - ${x.title||x.note||''}`,amount:num(x.amount),direction:'out',store:'expenses',id:x.id,accountName:x.accountName||''}));
@@ -2309,7 +2314,7 @@ window.generateMovementReport=async()=>{
   rows.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);movementReportRows=rows;
   const groups={};rows.forEach(r=>{groups[r.category]=(groups[r.category]||0)+r.amount;});
   const groupCards=Object.entries(groups).map(([name,total])=>`<button class="card report-card" onclick="showReportCategory('${esc(name)}')"><small>${esc(name)} · اضغط للتفاصيل</small><strong>${money(total,currency)}</strong></button>`).join('');
-  const body=rows.map((r,i)=>`<tr><td>${esc(westernDigits(r.date))}</td><td>${esc(r.category)}</td><td>${esc(r.label)}</td><td>${esc(r.accountName)}</td><td>${money(r.amount,currency)}</td><td><button class="btn light" onclick="openReportDocument(${i})">عرض</button></td></tr>`).join('');
+  const body=rows.map((r,i)=>{const detail=movementShowInvoiceDetails&&r._invoice?invoiceLineDetails(r._invoice):'';return `<tr><td>${esc(westernDigits(r.date))}</td><td>${esc(r.category)}</td><td>${esc(r.label)}${detail?`<div class="muted" style="font-size:11px;margin-top:5px">${esc(detail)}</div>`:''}</td><td>${esc(r.accountName)}</td><td>${money(r.amount,currency)}</td><td><button class="btn light" onclick="openReportDocument(${i})">عرض</button></td></tr>`;}).join('');
   $('#reportResult').innerHTML=`<div class="panel"><h3>ملخص الحركة من ${westernDigits(from)} إلى ${westernDigits(to)}</h3><div class="cards">${groupCards||'<p>لا توجد حركات في الفترة المحددة.</p>'}</div></div><div class="panel"><h3>تفاصيل جميع العمليات</h3>${table(['التاريخ','نوع الحركة','البيان','الحساب المالي','المبلغ','التفاصيل'],body)}</div>`;
   normalizeVisibleDigits();
 };
@@ -2317,7 +2322,7 @@ window.showReportCategory=name=>{const rows=movementReportRows.filter(r=>r.categ
 window.openReportDocument=(index)=>{const r=movementReportRows[index];if(r)printDoc(r.store,r.id);};
 window.printMovementReport=async()=>{
   const currency=movementReportRange.currency;const groups={};movementReportRows.forEach(r=>groups[r.category]=(groups[r.category]||0)+r.amount);
-  const header=await organizationPrintHeader();const body=movementReportRows.map(r=>`<tr><td>${esc(westernDigits(r.date))}</td><td>${esc(r.category)}</td><td>${esc(r.label)}</td><td>${esc(r.accountName)}</td><td>${money(r.amount,currency)}</td></tr>`).join('');
+  const header=await organizationPrintHeader();const body=movementReportRows.map(r=>{const detail=movementShowInvoiceDetails&&r._invoice?invoiceLineDetails(r._invoice):'';return `<tr><td>${esc(westernDigits(r.date))}</td><td>${esc(r.category)}</td><td>${esc(r.label)}${detail?`<div style="font-size:10px;margin-top:4px">${esc(detail)}</div>`:''}</td><td>${esc(r.accountName)}</td><td>${money(r.amount,currency)}</td></tr>`;}).join('');
   const summary=Object.entries(groups).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${money(v,currency)}</td></tr>`).join('');
   openPrintWindow(`<html dir="rtl"><head><meta charset="UTF-8"><title>تقرير الحركة</title>${printBaseStyles('@page{size:A4;margin:12mm}')}</head><body>${header}<h2>تقرير الحركة اليومية</h2><p>الفترة: ${westernDigits(movementReportRange.from)} إلى ${westernDigits(movementReportRange.to)} | العملة: ${esc(curName(currency))}</p><h3>ملخص حسب نوع الحركة</h3><table><thead><tr><th>النوع</th><th>الإجمالي</th></tr></thead><tbody>${summary}</tbody></table><h3>تفاصيل العمليات</h3><table><thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>البيان</th><th>الحساب المالي</th><th>المبلغ</th></tr></thead><tbody>${body||'<tr><td colspan="5">لا توجد عمليات</td></tr>'}</tbody></table></body></html>`);
 };
@@ -2905,7 +2910,7 @@ window.renderCashBalances=async()=>{
       </p>
 
       <button class="btn light" onclick="cashStatement(${account.id})">عرض كشف الحساب</button>
-      <button class="btn" onclick="printCashStatement(${account.id})">طباعة كشف</button>
+      <label style="display:inline-flex;align-items:center;gap:7px;margin:8px"><input type="checkbox" onchange="cashStatementShowInvoiceDetails=this.checked" style="width:auto" ${cashStatementShowInvoiceDetails?'checked':''}> تفاصيل الأصناف في الطباعة (الكل)</label><button class="btn" onclick="printCashStatement(${account.id})">طباعة كشف</button>
 
     </div>
 
@@ -3017,7 +3022,7 @@ window.cashStatement=async id=>{
   purchases.forEach(invoice=>{
     if(invoice.currency!==account.currency)return;
     (invoice.payments||[]).forEach(payment=>{
-      if(Number(payment.accountId)===Number(account.id)) rows.push({date:invoice.date,type:'دفع فاتورة شراء',description:`فاتورة شراء رقم ${invoice.id} - ${invoice.partyName||''}`,plus:0,minus:num(payment.amount)});
+      if(Number(payment.accountId)===Number(account.id)) rows.push({date:invoice.date,type:'دفع فاتورة شراء',description:`فاتورة شراء رقم ${invoice.id}`,invoiceDetails:invoiceLineDetails(invoice),plus:0,minus:num(payment.amount)});
     });
   });
 
@@ -3039,7 +3044,7 @@ window.cashStatement=async id=>{
       <tr>
         <td>${esc(westernDigits(row.date))}</td>
         <td>${esc(row.type)}</td>
-        <td>${esc(row.description)}</td>
+        <td>${esc(row.description)}${cashStatementShowInvoiceDetails&&row.invoiceDetails?`<div style="font-size:10px;margin-top:4px">${esc(row.invoiceDetails)}</div>`:''}</td>
         <td>${money(row.plus,account.currency)}</td>
         <td>${money(row.minus,account.currency)}</td>
         <td>${moneyWithCurrency(balance,account.currency)}</td>
@@ -3122,6 +3127,7 @@ window.printCashStatement=async id=>{
           date:invoice.date,
           type:'تحصيل فاتورة بيع',
           description:`فاتورة بيع رقم ${invoice.id}`,
+          invoiceDetails:invoiceLineDetails(invoice),
           plus:num(payment.amount),
           minus:0
         });
@@ -3189,7 +3195,7 @@ window.printCashStatement=async id=>{
   purchases.forEach(invoice=>{
     if(invoice.currency!==account.currency)return;
     (invoice.payments||[]).forEach(payment=>{
-      if(Number(payment.accountId)===Number(account.id)) rows.push({date:invoice.date,type:'دفع فاتورة شراء',description:`فاتورة شراء رقم ${invoice.id} - ${invoice.partyName||''}`,plus:0,minus:num(payment.amount)});
+      if(Number(payment.accountId)===Number(account.id)) rows.push({date:invoice.date,type:'دفع فاتورة شراء',description:`فاتورة شراء رقم ${invoice.id}`,invoiceDetails:invoiceLineDetails(invoice),plus:0,minus:num(payment.amount)});
     });
   });
 
@@ -3211,7 +3217,7 @@ window.printCashStatement=async id=>{
       <tr>
         <td>${esc(westernDigits(row.date))}</td>
         <td>${esc(row.type)}</td>
-        <td>${esc(row.description)}</td>
+        <td>${esc(row.description)}${cashStatementShowInvoiceDetails&&row.invoiceDetails?`<div style="font-size:10px;margin-top:4px">${esc(row.invoiceDetails)}</div>`:''}</td>
         <td>${money(row.plus,account.currency)}</td>
         <td>${money(row.minus,account.currency)}</td>
         <td>${moneyWithCurrency(balance,account.currency)}</td>
