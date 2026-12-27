@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=v12-sidebar-scroll-fix">
+<link rel="stylesheet" href="style.css?v=v13-original-buttons-fixed">
 <title>الجوكر | الإدارة والحسابات</title>
 </head>
 <body>
@@ -91,7 +91,7 @@
 
 
 <script src="xlsx-lite.js?v=joker-print-policy-3"></script>
-<script src="app.js?v=v12-sidebar-scroll-fix"></script>
+<script src="app.js?v=v13-original-buttons-fixed"></script>
 
 <script>
 (function(){
@@ -120,7 +120,7 @@
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=v10-cash-statement-fix', {updateViaCache:'none'}).then(reg => reg.update()).catch(error => console.warn('Service worker registration failed:', error));
+    navigator.serviceWorker.register('./sw.js?v=v13-original-buttons-fixed', {updateViaCache:'none'}).then(reg => reg.update()).catch(error => console.warn('Service worker registration failed:', error));
   });
 }
 </script>
