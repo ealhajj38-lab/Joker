@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=v10-cash-statement-fix">
+<link rel="stylesheet" href="style.css?v=v11-ledger-details-sidebar">
 <title>الجوكر | الإدارة والحسابات</title>
 </head>
 <body>
@@ -32,6 +32,7 @@
 <div class="shell">
 
 <aside class="sidebar">
+  <div class="sidebar-pages">
 
   <button class="nav active" data-page="dashboard">⌂ <span>لوحة التحكم</span></button>
 
@@ -57,8 +58,12 @@
   <button class="nav" data-page="cash">▣ <span>الصناديق والبنوك</span></button>
 
   <button class="nav" data-page="reports">▥ <span>التقارير</span></button>
-  <button class="nav" data-page="settings">⚙ <span>الإعدادات والنسخ</span></button>
 
+
+  </div>
+  <div class="sidebar-bottom">
+  <button class="nav" data-page="settings">⚙ <span>الإعدادات والنسخ</span></button>
+  </div>
 </aside>
 
 <main id="main">
@@ -86,7 +91,7 @@
 
 
 <script src="xlsx-lite.js?v=joker-print-policy-3"></script>
-<script src="app.js?v=v10-cash-statement-fix"></script>
+<script src="app.js?v=v11-ledger-details-sidebar"></script>
 
 <script>
 (function(){

@@ -455,7 +455,6 @@ async function render(){
       </div>
 
       <p class="hint">
-        هذه نسخة محلية تجريبية تعمل على هذا الجهاز والمتصفح.
       </p>
     `;
 
@@ -2168,9 +2167,15 @@ window.accountFor=async(kind,id)=>{
 
   const rows=await ledger(kind,id);
 
+  ledgerDetailsVisible=false;
+  activeLedgerView=null;
   showLedger(person,rows,kind);
 };
 
+
+let ledgerDetailsVisible=false;
+let activeLedgerView=null;
+window.toggleLedgerDetails=()=>{ledgerDetailsVisible=!ledgerDetailsVisible;if(activeLedgerView){const {person,rows,kind,target}=activeLedgerView;target.innerHTML=ledgerHTML(person,rows,kind);window.printLedgerFromPage=()=>printLedger(person.name,rows,kind,ledgerDetailsVisible);}};
 
 window.showAccount=async()=>{
 
@@ -2188,9 +2193,9 @@ window.showAccount=async()=>{
 
   const rows=await ledger(kind,id);
 
-  // اربط زر الطباعة بكشف الحساب المعروض في صفحة الاستعلام.
-  window.printLedgerFromPage=()=>printLedger(person.name,rows,kind);
-
+  ledgerDetailsVisible=false;
+  activeLedgerView={person,rows,kind,target:$('#accountResult')};
+  window.printLedgerFromPage=()=>printLedger(person.name,rows,kind,ledgerDetailsVisible);
   $('#accountResult').innerHTML=ledgerHTML(person,rows,kind);
 };
 
@@ -2198,6 +2203,12 @@ window.showAccount=async()=>{
 /* =====================================
    عرض كشف الحساب
 ===================================== */
+
+function ledgerInvoiceDetailsHTML(invoice){
+  const lines=invoice?.lines||invoice?.items||[];
+  if(!lines.length)return '<div class="muted">لا توجد تفاصيل أصناف محفوظة لهذه الفاتورة.</div>';
+  return `<strong>تفاصيل الفاتورة</strong><div class="ledger-lines"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>${lines.map(line=>{const qty=num(line.qty??line.quantity??0),price=num(line.price??line.unitPrice??line.salePrice??line.cost??0),total=num(line.total??line.lineTotal??qty*price);return `<tr><td>${esc(line.name||line.code||'صنف')}</td><td>${westernDigits(qty)}</td><td>${money(price,invoice.currency||'SAR')}</td><td>${money(total,invoice.currency||'SAR')}</td></tr>`;}).join('')}</tbody></table></div>`;
+}
 
 function ledgerHTML(person,rows,kind='customers'){
 
@@ -2223,6 +2234,8 @@ function ledgerHTML(person,rows,kind='customers'){
       row.type.includes('صرف')?'payments':
       'payments';
 
+    const isInvoice=row.type==='فاتورة بيع'||row.type==='فاتورة شراء';
+    const invoiceDetails=ledgerDetailsVisible&&isInvoice?ledgerInvoiceDetailsHTML(row.ref):'';
     return `
       <tr>
         <td>${row.date}</td>
@@ -2242,6 +2255,7 @@ function ledgerHTML(person,rows,kind='customers'){
           </button>
         </td>
       </tr>
+      ${invoiceDetails?`<tr class="ledger-invoice-detail"><td colspan="8">${invoiceDetails}</td></tr>`:''}
     `;
 
   }).join('');
@@ -2269,9 +2283,10 @@ function ledgerHTML(person,rows,kind='customers'){
       <div class="section-head">
         <h3>كشف حساب: ${esc(person?.name||'')}</h3>
 
-        <button class="btn" onclick="printLedgerFromPage()">
-          طباعة كشف الحساب
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="printLedgerFromPage()">طباعة كشف الحساب</button>
+          <button class="btn light" onclick="toggleLedgerDetails()">${ledgerDetailsVisible?'إخفاء التفاصيل':'عرض التفاصيل'}</button>
+        </div>
       </div>
 
       <div>${totals}</div>
@@ -2335,6 +2350,7 @@ function showLedger(person,rows,kind='customers'){
   $('#modalTitle').textContent='كشف حساب '+person.name;
 
   $('#modalBody').innerHTML=ledgerHTML(person,rows,kind);
+  activeLedgerView={person,rows,kind,target:$('#modalBody')};
 
   $('#modal').classList.remove('hidden');
 
@@ -2343,13 +2359,13 @@ function showLedger(person,rows,kind='customers'){
   };
 
   window.printLedgerFromPage=()=>{
-    printLedger(person.name,rows,kind);
+    printLedger(person.name,rows,kind,ledgerDetailsVisible);
   };
 }/* =====================================
    طباعة كشف الحساب
 ===================================== */
 
-window.printLedger=async(personName,rows,kind='customers')=>{
+window.printLedger=async(personName,rows,kind='customers',showDetails=ledgerDetailsVisible)=>{
 
   // افتح نافذة الطباعة مباشرة من ضغطة المستخدم قبل أي await،
   // حتى لا يمنع المتصفح النافذة باعتبارها منبثقة تلقائياً.
@@ -2383,6 +2399,7 @@ window.printLedger=async(personName,rows,kind='customers')=>{
           ${balance>0?'مدين':balance<0?'دائن':'متوازن'}
         </td>
       </tr>
+      ${showDetails&&(row.type==='فاتورة بيع'||row.type==='فاتورة شراء')?`<tr><td colspan="7">${ledgerInvoiceDetailsHTML(row.ref)}</td></tr>`:''}
     `;
   }).join('');
 

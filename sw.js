@@ -1,4 +1,4 @@
-const CACHE='joker-sar-local-v10-cash-statement-fix';
+const CACHE='joker-sar-local-v11-ledger-details-sidebar';
 const ASSETS=['./','./index.html','./style.css','./app.js','./xlsx-lite.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./joker-art.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS);await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('joker-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));

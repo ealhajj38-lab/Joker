@@ -1063,3 +1063,16 @@ main .list-item *,main .person-row *,main .account-row *,main .customer-row *,ma
 main input,main select,main textarea{background:#fff!important;color:#211a2d!important;border-color:#bdb4cc!important;opacity:1!important}
 main input::placeholder,main textarea::placeholder{color:#696174!important;opacity:1!important}
 main select option{background:#fff!important;color:#211a2d!important}
+
+/* v11: scroll only page navigation; keep settings pinned at sidebar bottom */
+@media(min-width:701px){
+  .sidebar{display:flex;flex-direction:column;overflow:hidden;height:calc(100vh - 76px);position:sticky;top:76px;align-self:flex-start;}
+  .sidebar-pages{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;}
+  .sidebar-bottom{flex:0 0 auto;padding-top:8px;border-top:1px solid #ffffff20;margin-top:8px;}
+  .sidebar-bottom .nav{margin-bottom:0;}
+}
+.ledger-invoice-detail td{background:#f8f5ff!important;color:#302348!important;padding:10px 16px!important;}
+.ledger-invoice-detail .ledger-lines{margin-top:8px;overflow-x:auto;}
+.ledger-invoice-detail table{width:100%;font-size:12px;}
+.ledger-invoice-detail th,.ledger-invoice-detail td{padding:7px 10px!important;}
+@media print{.ledger-invoice-detail td{background:#f2f2f2!important;color:#111!important;}}
